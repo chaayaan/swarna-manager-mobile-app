@@ -9,11 +9,14 @@ import 'core/theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/meta_provider.dart';
 import 'providers/paged_provider.dart';
+import 'providers/shop_provider.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/splash_screen.dart';
+import 'screens/shop/shop_setup_screen.dart';
 import 'services/auth_service.dart';
 import 'services/meta_service.dart';
+import 'services/shop_service.dart';
 
 /// Used for navigation triggered outside the widget tree (401 / 409 handlers).
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -41,6 +44,10 @@ class SwarnaApp extends StatelessWidget {
         ChangeNotifierProvider(
             create: (_) => AuthProvider(AuthService(api), storage, api)..bootstrap()),
         ChangeNotifierProvider(create: (_) => MetaProvider(MetaService(api))..load()),
+        ChangeNotifierProxyProvider<AuthProvider, ShopProvider>(
+          create: (_) => ShopProvider(ShopService(api)),
+          update: (_, auth, shop) => shop!..attach(auth),
+        ),
       ],
       child: const _AppRoot(),
     );
@@ -125,7 +132,7 @@ class AuthGate extends StatelessWidget {
         AuthStatus.unknown => const SplashScreen(key: ValueKey('splash')),
         AuthStatus.unauthenticated => const LoginScreen(key: ValueKey('login')),
         AuthStatus.needsShop =>
-          const Scaffold(body: Center(child: Text(AppConfig.appName))),
+          const ShopSetupScreen(key: ValueKey('shop'), onboarding: true),
         AuthStatus.authenticated => const Scaffold(body: Center(child: Text(AppConfig.appName))),
       },
     );

@@ -9,6 +9,8 @@
 Orders, stock, sales, payments and expenses for a gold shop, all in one mobile app.
 
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Provider](https://img.shields.io/badge/State-Provider-E4575C)
+![Dio](https://img.shields.io/badge/API-Dio-5B2A86)
 ![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-000000?logo=apple&logoColor=white)
 ![Version](https://img.shields.io/badge/version-1.0.0-D4A537)
@@ -84,6 +86,39 @@ Gold shops in Bangladesh weigh in **Vori, Ana, Roti and Point**, take advances o
 4. **Sell**, collect payments and print the memo.
 5. **Check the dashboard** to see how the shop is doing.
 
+## Under the hood
+
+```mermaid
+flowchart LR
+  A[Screens] --> B[Providers] --> C[Services] --> D[ApiClient with Dio] --> E[REST API]
+```
+
+### State management: Provider
+- Each module has its own `ChangeNotifier`, such as `OrderProvider`, `SaleProvider` and `StockProvider`.
+- Screens watch a provider and rebuild when its data changes.
+- Linked modules stay in sync. A new sale also refreshes the stock, customers and dashboard.
+- Order, sale and customer lists share one `PagedProvider` for search and infinite scroll.
+
+### API calls: Dio
+- All requests go through one shared `ApiClient`, built on Dio.
+- An interceptor adds the login token to requests, and the token is kept in secure storage.
+- If the session expires, the app returns to the login screen.
+- Timeouts and server errors become one `ApiException` type, so screens can show a clear message.
+- Photos and documents are sent as multipart uploads.
+
+### Project structure
+
+```text
+lib/
+├── core/       API client, storage, theme, weight and price maths
+├── models/     Data from the API
+├── services/   API calls for each module
+├── providers/  App state for each module
+├── screens/    App pages
+├── widgets/    Shared UI parts
+└── invoice/    PDF memo
+```
+
 ## Run the app
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) and the Swarna Manager server, which is not part of this repository.
@@ -101,4 +136,10 @@ flutter build apk --release
 
 ## Built with
 
-Flutter, a REST API, secure login storage and PDF memos.
+| Purpose | Package |
+|---|---|
+| State management | `provider` |
+| API calls | `dio` |
+| Login token storage | `flutter_secure_storage` |
+| PDF memo and printing | `pdf`, `printing` |
+| Photos and files | `image_picker`, `file_picker`, `cached_network_image` |

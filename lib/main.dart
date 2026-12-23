@@ -9,10 +9,12 @@ import 'core/theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/customer_provider.dart';
 import 'providers/dashboard_provider.dart';
+import 'providers/document_provider.dart';
 import 'providers/expense_provider.dart';
 import 'providers/meta_provider.dart';
 import 'providers/order_provider.dart';
 import 'providers/paged_provider.dart';
+import 'providers/profile_provider.dart';
 import 'providers/sale_provider.dart';
 import 'providers/shop_provider.dart';
 import 'providers/stock_provider.dart';
@@ -24,9 +26,11 @@ import 'screens/shop/shop_setup_screen.dart';
 import 'services/auth_service.dart';
 import 'services/customer_service.dart';
 import 'services/dashboard_service.dart';
+import 'services/document_service.dart';
 import 'services/expense_service.dart';
 import 'services/meta_service.dart';
 import 'services/order_service.dart';
+import 'services/profile_service.dart';
 import 'services/sale_service.dart';
 import 'services/shop_service.dart';
 import 'services/stock_service.dart';
@@ -76,9 +80,14 @@ class SwarnaApp extends StatelessWidget {
           create: (_) => ExpenseProvider(ExpenseService(api)),
           update: (_, dash, exp) => exp!..attach(dash),
         ),
+        ChangeNotifierProvider(create: (_) => DocumentProvider(DocumentService(api))),
         ChangeNotifierProxyProvider<AuthProvider, ShopProvider>(
           create: (_) => ShopProvider(ShopService(api)),
           update: (_, auth, shop) => shop!..attach(auth),
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, ProfileProvider>(
+          create: (_) => ProfileProvider(ProfileService(api)),
+          update: (_, auth, profile) => profile!..attach(auth),
         ),
       ],
       child: const _AppRoot(),
@@ -131,6 +140,8 @@ class _AppRootState extends State<_AppRoot> {
       context.read<OrderProvider>(),
       context.read<SaleProvider>(),
       context.read<ExpenseProvider>(),
+      context.read<DocumentProvider>(),
+      context.read<ProfileProvider>(),
     ];
     for (final r in resettables) {
       r.reset();

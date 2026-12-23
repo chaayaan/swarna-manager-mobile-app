@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'core/config.dart';
+import 'core/theme.dart';
+
 void main() => runApp(const SwarnaApp());
 
 class SwarnaApp extends StatelessWidget {
@@ -7,9 +10,11 @@ class SwarnaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'Swarna Manager',
-      home: Scaffold(body: Center(child: Text('Swarna Manager'))),
+    return MaterialApp(
+      title: AppConfig.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      home: const Scaffold(body: Center(child: Text(AppConfig.appName))),
     );
   }
 }

@@ -21,7 +21,7 @@ import 'providers/stock_provider.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/splash_screen.dart';
-import 'screens/orders/order_list_screen.dart';
+import 'screens/home/home_shell.dart';
 import 'screens/shop/shop_setup_screen.dart';
 import 'services/auth_service.dart';
 import 'services/customer_service.dart';
@@ -183,7 +183,7 @@ class AuthGate extends StatelessWidget {
         AuthStatus.unauthenticated => const LoginScreen(key: ValueKey('login')),
         AuthStatus.needsShop =>
           const ShopSetupScreen(key: ValueKey('shop'), onboarding: true),
-        AuthStatus.authenticated => const OrderListScreen(key: ValueKey('home')),
+        AuthStatus.authenticated => const HomeShell(key: ValueKey('home')),
       },
     );
   }

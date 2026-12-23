@@ -10,16 +10,19 @@ import 'providers/auth_provider.dart';
 import 'providers/customer_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/meta_provider.dart';
+import 'providers/order_provider.dart';
 import 'providers/paged_provider.dart';
 import 'providers/shop_provider.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/splash_screen.dart';
+import 'screens/orders/order_list_screen.dart';
 import 'screens/shop/shop_setup_screen.dart';
 import 'services/auth_service.dart';
 import 'services/customer_service.dart';
 import 'services/dashboard_service.dart';
 import 'services/meta_service.dart';
+import 'services/order_service.dart';
 import 'services/shop_service.dart';
 
 /// Used for navigation triggered outside the widget tree (401 / 409 handlers).
@@ -50,6 +53,10 @@ class SwarnaApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => MetaProvider(MetaService(api))..load()),
         ChangeNotifierProvider(create: (_) => DashboardProvider(DashboardService(api))),
         ChangeNotifierProvider(create: (_) => CustomerProvider(CustomerService(api))),
+        ChangeNotifierProxyProvider2<DashboardProvider, CustomerProvider, OrderProvider>(
+          create: (_) => OrderProvider(OrderService(api)),
+          update: (_, dash, cust, orders) => orders!..attach(dash, cust),
+        ),
         ChangeNotifierProxyProvider<AuthProvider, ShopProvider>(
           create: (_) => ShopProvider(ShopService(api)),
           update: (_, auth, shop) => shop!..attach(auth),
@@ -101,6 +108,7 @@ class _AppRootState extends State<_AppRoot> {
     final resettables = <Resettable>[
       context.read<DashboardProvider>(),
       context.read<CustomerProvider>(),
+      context.read<OrderProvider>(),
     ];
     for (final r in resettables) {
       r.reset();
@@ -142,7 +150,7 @@ class AuthGate extends StatelessWidget {
         AuthStatus.unauthenticated => const LoginScreen(key: ValueKey('login')),
         AuthStatus.needsShop =>
           const ShopSetupScreen(key: ValueKey('shop'), onboarding: true),
-        AuthStatus.authenticated => const Scaffold(body: Center(child: Text(AppConfig.appName))),
+        AuthStatus.authenticated => const OrderListScreen(key: ValueKey('home')),
       },
     );
   }

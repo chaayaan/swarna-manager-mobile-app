@@ -1,20 +1,133 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import 'core/api_client.dart';
 import 'core/config.dart';
+import 'core/storage.dart';
 import 'core/theme.dart';
+import 'providers/auth_provider.dart';
+import 'providers/meta_provider.dart';
+import 'providers/paged_provider.dart';
+import 'screens/auth/forgot_password_screen.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/auth/splash_screen.dart';
+import 'services/auth_service.dart';
+import 'services/meta_service.dart';
 
-void main() => runApp(const SwarnaApp());
+/// Used for navigation triggered outside the widget tree (401 / 409 handlers).
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+  ));
+  runApp(const SwarnaApp());
+}
 
 class SwarnaApp extends StatelessWidget {
   const SwarnaApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final storage = TokenStorage();
+    final api = ApiClient(storage);
+    return MultiProvider(
+      providers: [
+        Provider<TokenStorage>.value(value: storage),
+        Provider<ApiClient>.value(value: api),
+        ChangeNotifierProvider(
+            create: (_) => AuthProvider(AuthService(api), storage, api)..bootstrap()),
+        ChangeNotifierProvider(create: (_) => MetaProvider(MetaService(api))..load()),
+      ],
+      child: const _AppRoot(),
+    );
+  }
+}
+
+class _AppRoot extends StatefulWidget {
+  const _AppRoot();
+
+  @override
+  State<_AppRoot> createState() => _AppRootState();
+}
+
+class _AppRootState extends State<_AppRoot> {
+  late final AuthProvider _auth;
+  AuthStatus _last = AuthStatus.unknown;
+
+  @override
+  void initState() {
+    super.initState();
+    _auth = context.read<AuthProvider>();
+    _auth.addListener(_onAuthChanged);
+  }
+
+  @override
+  void dispose() {
+    _auth.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  /// When the auth state changes (login, logout, 401, SHOP_REQUIRED) close
+  /// every pushed screen so AuthGate shows the right root screen.
+  void _onAuthChanged() {
+    final status = _auth.status;
+    if (status == _last) return;
+    final previous = _last;
+    _last = status;
+    if (previous != AuthStatus.unknown || status != AuthStatus.authenticated) {
+      navigatorKey.currentState?.popUntil((r) => r.isFirst);
+    }
+    if (status == AuthStatus.unauthenticated) _resetUserData();
+  }
+
+  void _resetUserData() {
+    final resettables = <Resettable>[];
+    for (final r in resettables) {
+      r.reset();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
+      navigatorKey: navigatorKey,
       theme: AppTheme.light(),
-      home: const Scaffold(body: Center(child: Text(AppConfig.appName))),
+      home: const AuthGate(),
+      // OtpVerifyScreen and ResetPasswordScreen take constructor arguments
+      // and are opened with MaterialPageRoute.
+      onGenerateRoute: (settings) => switch (settings.name) {
+        ForgotPasswordScreen.routeName => MaterialPageRoute(
+            settings: settings,
+            builder: (_) => ForgotPasswordScreen(email: settings.arguments as String?),
+          ),
+        _ => null,
+      },
+    );
+  }
+}
+
+/// Chooses the root screen from [AuthProvider.status].
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final status = context.select<AuthProvider, AuthStatus>((a) => a.status);
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      child: switch (status) {
+        AuthStatus.unknown => const SplashScreen(key: ValueKey('splash')),
+        AuthStatus.unauthenticated => const LoginScreen(key: ValueKey('login')),
+        AuthStatus.needsShop =>
+          const Scaffold(body: Center(child: Text(AppConfig.appName))),
+        AuthStatus.authenticated => const Scaffold(body: Center(child: Text(AppConfig.appName))),
+      },
     );
   }
 }

@@ -12,6 +12,7 @@ import 'providers/dashboard_provider.dart';
 import 'providers/meta_provider.dart';
 import 'providers/order_provider.dart';
 import 'providers/paged_provider.dart';
+import 'providers/sale_provider.dart';
 import 'providers/shop_provider.dart';
 import 'providers/stock_provider.dart';
 import 'screens/auth/forgot_password_screen.dart';
@@ -24,6 +25,7 @@ import 'services/customer_service.dart';
 import 'services/dashboard_service.dart';
 import 'services/meta_service.dart';
 import 'services/order_service.dart';
+import 'services/sale_service.dart';
 import 'services/shop_service.dart';
 import 'services/stock_service.dart';
 
@@ -62,6 +64,11 @@ class SwarnaApp extends StatelessWidget {
         ChangeNotifierProxyProvider2<DashboardProvider, CustomerProvider, OrderProvider>(
           create: (_) => OrderProvider(OrderService(api)),
           update: (_, dash, cust, orders) => orders!..attach(dash, cust),
+        ),
+        ChangeNotifierProxyProvider3<DashboardProvider, CustomerProvider, StockProvider,
+            SaleProvider>(
+          create: (_) => SaleProvider(SaleService(api)),
+          update: (_, dash, cust, stock, sales) => sales!..attach(dash, cust, stock),
         ),
         ChangeNotifierProxyProvider<AuthProvider, ShopProvider>(
           create: (_) => ShopProvider(ShopService(api)),
@@ -116,6 +123,7 @@ class _AppRootState extends State<_AppRoot> {
       context.read<CustomerProvider>(),
       context.read<StockProvider>(),
       context.read<OrderProvider>(),
+      context.read<SaleProvider>(),
     ];
     for (final r in resettables) {
       r.reset();

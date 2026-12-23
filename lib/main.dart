@@ -7,6 +7,8 @@ import 'core/config.dart';
 import 'core/storage.dart';
 import 'core/theme.dart';
 import 'providers/auth_provider.dart';
+import 'providers/customer_provider.dart';
+import 'providers/dashboard_provider.dart';
 import 'providers/meta_provider.dart';
 import 'providers/paged_provider.dart';
 import 'providers/shop_provider.dart';
@@ -15,6 +17,8 @@ import 'screens/auth/login_screen.dart';
 import 'screens/auth/splash_screen.dart';
 import 'screens/shop/shop_setup_screen.dart';
 import 'services/auth_service.dart';
+import 'services/customer_service.dart';
+import 'services/dashboard_service.dart';
 import 'services/meta_service.dart';
 import 'services/shop_service.dart';
 
@@ -44,6 +48,8 @@ class SwarnaApp extends StatelessWidget {
         ChangeNotifierProvider(
             create: (_) => AuthProvider(AuthService(api), storage, api)..bootstrap()),
         ChangeNotifierProvider(create: (_) => MetaProvider(MetaService(api))..load()),
+        ChangeNotifierProvider(create: (_) => DashboardProvider(DashboardService(api))),
+        ChangeNotifierProvider(create: (_) => CustomerProvider(CustomerService(api))),
         ChangeNotifierProxyProvider<AuthProvider, ShopProvider>(
           create: (_) => ShopProvider(ShopService(api)),
           update: (_, auth, shop) => shop!..attach(auth),
@@ -92,7 +98,10 @@ class _AppRootState extends State<_AppRoot> {
   }
 
   void _resetUserData() {
-    final resettables = <Resettable>[];
+    final resettables = <Resettable>[
+      context.read<DashboardProvider>(),
+      context.read<CustomerProvider>(),
+    ];
     for (final r in resettables) {
       r.reset();
     }

@@ -13,6 +13,7 @@ import 'providers/meta_provider.dart';
 import 'providers/order_provider.dart';
 import 'providers/paged_provider.dart';
 import 'providers/shop_provider.dart';
+import 'providers/stock_provider.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/splash_screen.dart';
@@ -24,6 +25,7 @@ import 'services/dashboard_service.dart';
 import 'services/meta_service.dart';
 import 'services/order_service.dart';
 import 'services/shop_service.dart';
+import 'services/stock_service.dart';
 
 /// Used for navigation triggered outside the widget tree (401 / 409 handlers).
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -53,6 +55,10 @@ class SwarnaApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => MetaProvider(MetaService(api))..load()),
         ChangeNotifierProvider(create: (_) => DashboardProvider(DashboardService(api))),
         ChangeNotifierProvider(create: (_) => CustomerProvider(CustomerService(api))),
+        ChangeNotifierProxyProvider<DashboardProvider, StockProvider>(
+          create: (_) => StockProvider(StockService(api)),
+          update: (_, dash, stock) => stock!..attach(dash),
+        ),
         ChangeNotifierProxyProvider2<DashboardProvider, CustomerProvider, OrderProvider>(
           create: (_) => OrderProvider(OrderService(api)),
           update: (_, dash, cust, orders) => orders!..attach(dash, cust),
@@ -108,6 +114,7 @@ class _AppRootState extends State<_AppRoot> {
     final resettables = <Resettable>[
       context.read<DashboardProvider>(),
       context.read<CustomerProvider>(),
+      context.read<StockProvider>(),
       context.read<OrderProvider>(),
     ];
     for (final r in resettables) {
